@@ -144,6 +144,9 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .daily.dn .bar i,.daily.dp .bar i{transform-origin:left;animation:dgr .65s cubic-bezier(.2,.8,.2,1) .12s both}
 @media(prefers-reduced-motion:reduce){.daily.dn,.daily.dp,.daily.dn .bar i,.daily.dp .bar i{animation:none}}
 .tb button{font-size:10px}
+.sacts{display:flex;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sbtn{flex:1;height:42px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:600 14px inherit}
+.sbtn.p{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -1011,21 +1014,20 @@ function renderSal(){
   ${salF('s-life','life','Həyat sığortası (₼)')}
   <div class="note" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span id="salmax">${salMax()}</span><button type="button" class="chk" style="margin:0;background:none;border:0;color:var(--tint);font:600 13px inherit;padding:4px 0" onclick="salFill()">Maksimumu yaz</button></div>
   <div class="swrow" style="margin-top:8px"><span>Güzəşt (${f3(R.disc)})</span><input type="checkbox" switch ${I.disc?'checked':''} onchange="updSal('disc',this.checked)"></div></div>
-  <div class="card" id="salres">${salRes()}</div>
-  <button class="btn" onclick="openSalAdd()">Xalis maaşı hesaba əlavə et</button>
-  <button class="btn alt" style="color:var(--ink)" onclick="saveSal()">Bu ayı yadda saxla</button>
-  <button class="btn alt" style="color:var(--ink)" onclick="openSalRules()">Hesablama qaydalarını dəyiş</button>
+  <div class="card"><div id="salres">${salRes()}</div><div class="sacts"><button class="sbtn p" onclick="openSalAdd()">Hesaba əlavə et</button><button class="sbtn" onclick="saveSal()">Ayı saxla</button></div></div>
   <h2>Yadda saxlanılanlar</h2><div class="card">`+(h.length?h.map(x=>swW(`<div class="acc" onclick="openSalRec('${x.id}')"><div><div class="n">${MON[x.m]} ${x.y}</div><div class="t num">Gross ${f3(x.c.gross)}</div></div><div class="b num pos">${f3(x.c.net)}</div></div>`,`delSal('${x.id}')`)).join(''):'<div class="empty">Hələ yadda saxlanılmış ay yoxdur. Saxlanılan ayın nəticəsi sonradan qaydalar dəyişsə də dəyişmir.</div>')+`</div>`;
 }
 function openSalAdd(){
   const R=S.acc.filter(a=>!isB(a));
   if(!R.length)return alert('Əvvəlcə pul hesabı yarat.');
   const I=S.sal.inp,c=salCalc(I,S.sal.rules),sel=R.some(a=>a.id===S.last.to)?S.last.to:R[0].id;
-  openS(`<h3>Maaşı hesaba əlavə et</h3><label>Məbləğ</label>${amtF('f-amt',String(r2(c.net)))}
+  openS(`<h3>Maaşı hesaba əlavə et</h3><label>Məbləğ</label>${amtF('f-amt',c.net>0?String(r2(c.net)):'')}
+  <div class="note">Hesablama etməmisənsə, məbləği özün yaz (məs. 2000). Hesablama varsa, xalis maaş avtomatik gəlir.</div>
   <label>Qeyd</label><input id="f-note" value="Maaş · ${MON[+I.month]} ${I.year}">
   <label>Hansı hesaba</label><select id="f-to">${opts(R,sel)}</select>
   <label>Tarix</label><input id="f-date" type="date" value="${ymd(new Date())}" max="${ymd(new Date())}">
   <button class="btn" onclick="doSalAdd()">Təsdiq et</button>`);
+  if(!(c.net>0)){const fa=$('#f-amt');if(fa)fa.focus({preventScroll:true})}
 }
 function doSalAdd(){
   const amt=num($('#f-amt').value);
