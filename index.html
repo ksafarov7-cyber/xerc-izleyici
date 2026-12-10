@@ -1098,13 +1098,14 @@ const realRows=()=>S.acc.map(a=>({id:uid(),n:a.name,v:a.balance,k:isB(a)?'b':'p'
 const sgn=n=>(n<0?'−':'+')+fmt(n);
 function renderMore(){
   const P=PL(),real=netOf(realRows());
-  let h=`<h2>Qaralamalar</h2><div class="chips">`+S.plans.map(p=>`<button class="chip ${P&&p.id===P.id?'on':''}" onclick="setPlan('${p.id}')">${esc(p.name)}</button>`).join('')+`<button class="chip" onclick="openPlanNew()">+ Yeni</button></div>`;
+  let h=`<h2>Qaralamalar${P?' <button onclick="planReset()">↺ Sıfırla</button>':''}</h2><div class="chips">`+S.plans.map(p=>`<button class="chip ${P&&p.id===P.id?'on':''}" onclick="setPlan('${p.id}')">${esc(p.name)}</button>`).join('')+`<button class="chip" onclick="openPlanNew()">+ Yeni</button></div>`;
   if(!P){$('#app').innerHTML=h+`<div class="card"><div class="empty">Qaralama real hesablarının kopyasıdır. Orada istədiyin rəqəmi dəyişib, gəlir və xərc əlavə edib cəmin necə olacağına baxa bilərsən. Real hesablara toxunulmur. İstədiyin qədər qaralama yarada bilərsən (məs. "Ay sonu", "Maşın alsam").</div><button class="sbtn p" style="width:100%" onclick="openPlanNew()">+ Yeni qaralama</button></div>`;return}
   const net=planNet(P),diff=r2(net-real);
-  h+=`<div class="hero"><small>${net<0?'Qaralamada sənin borcun':'Qaralamada sənin pulun'}</small><div class="big num ${net<0?'neg':''}">${fmt(net)}</div><div class="sub"><div>Real<b class="num ${real<0?'neg':''}">${fmt(real)}</b></div><div>Fərq<b class="num ${diff<0?'neg':diff>0?'pos':''}">${diff===0?fmt(0):sgn(diff)}</b></div></div><small style="display:block;margin-top:10px;font-size:12px;opacity:.7">Xərc büdcələri cəmdən çıxılır. Real hesablara toxunulmur.</small></div>`;
-  h+=`<h2>Hesablar <button onclick="openPlanAcc()">+ Yeni</button></h2><div class="card">`+(P.rows.map(r=>swW(`<div class="acc" onclick="openPlanAcc('${r.id}')"><div><div class="n">${esc(r.n)}</div>${r.k==='b'?'<div class="t">xərc büdcəsi</div>':''}</div><div class="b num ${r.v<0||r.k==='b'?'neg':''}">${fmt(r.k==='b'?Math.max(0,r.v):r.v)}</div></div>`,`delPlanAcc('${r.id}')`)).join('')||'<div class="empty">Hesab yoxdur. "+ Yeni" ilə əlavə et.</div>')+`</div>`;
+  h+=`<div class="hero"><small>${net<0?'Qaralamada sənin borcun':'Qaralamada sənin pulun'}</small><div class="big num ${diff>0?'pos':diff<0?'neg':net<0?'neg':''}">${fmt(net)}</div><div class="sub"><div>Real<b class="num ${real<0?'neg':''}">${fmt(real)}</b></div><div>Fərq<b class="num ${diff<0?'neg':diff>0?'pos':''}">${diff===0?fmt(0):sgn(diff)}</b></div></div><small style="display:block;margin-top:10px;font-size:12px;opacity:.7">Xərc büdcələri cəmdən çıxılır. Real hesablara toxunulmur.</small></div>`;
+  h+=`<h2>Hesablar · ${P.rows.length} <span style="display:flex;gap:16px">${planAccOpen?'<button onclick="openPlanAcc()">+ Yeni</button>':''}<button onclick="togPlanAcc()">${planAccOpen?'Gizlət':'Göstər'}</button></span></h2>`;
+  if(planAccOpen)h+=`<div class="card">`+(P.rows.map(r=>swW(`<div class="acc" onclick="openPlanAcc('${r.id}')"><div><div class="n">${esc(r.n)}</div>${r.k==='b'?'<div class="t">xərc büdcəsi</div>':''}</div><div class="b num ${r.v<0||r.k==='b'?'neg':''}">${fmt(r.k==='b'?Math.max(0,r.v):r.v)}</div></div>`,`delPlanAcc('${r.id}')`)).join('')||'<div class="empty">Hesab yoxdur. "+ Yeni" ilə əlavə et.</div>')+`</div>`;
   h+=`<h2>Gəlir və xərclər</h2><div class="card">`+(P.lines.map(l=>swW(`<div class="acc" onclick="openPlanLine(0,'${l.id}')"><div><div class="n">${esc(l.n)}</div><div class="t">${l.v<0?'xərc':'gəlir'}</div></div><div class="b num ${l.v<0?'neg':'pos'}">${sgn(l.v)}</div></div>`,`delPlanLine('${l.id}')`)).join('')||'<div class="empty">Hələ yoxdur. Məsələn: +2000 maaş, −300 kirayə.</div>')+`<div class="sacts"><button class="sbtn" onclick="openPlanLine(1)">+ Gəlir</button><button class="sbtn" onclick="openPlanLine(-1)">− Xərc</button></div></div>`;
-  h+=`<div class="foot"><button onclick="planRefresh()">Real rəqəmlərlə yenilə</button><button onclick="openPlanMenu()">Ad / kopya / sil</button></div>`;
+  h+=`<div class="foot"><button onclick="openPlanMenu()">Ad / kopya / sil</button></div>`;
   $('#app').innerHTML=h;
 }
 function setPlan(id){S.planCur=id;save();render()}
@@ -1129,10 +1130,12 @@ function delPlan(){
   const P=PL();if(!P||!confirm(`"${P.name}" silinsin?`))return;
   S.plans=S.plans.filter(p=>p.id!==P.id);S.planCur=S.plans.length?S.plans[0].id:null;save();closeS();render();
 }
-function planRefresh(){
+let planAccOpen=false;
+function togPlanAcc(){planAccOpen=!planAccOpen;render()}
+function planReset(){
   const P=PL();if(!P)return;
-  if(!confirm('Hesablar real qalıqlarla əvəz olunsun? Əl ilə dəyişdiyin hesab rəqəmləri itəcək, gəlir və xərc sətirləri qalacaq.'))return;
-  P.rows=realRows();save();render();
+  if(!confirm('Qaralama real hesabların indiki vəziyyətinə qayıtsın? Bütün dəyişikliklər və gəlir/xərc sətirləri silinəcək.'))return;
+  P.rows=realRows();P.lines=[];save();render();
 }
 function openPlanAcc(id){
   const P=PL(),r=id?P.rows.find(x=>x.id===id):null;
