@@ -143,6 +143,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .daily.dp{animation:dfp .45s cubic-bezier(.2,.9,.25,1)}
 .daily.dn .bar i,.daily.dp .bar i{transform-origin:left;animation:dgr .65s cubic-bezier(.2,.8,.2,1) .12s both}
 @media(prefers-reduced-motion:reduce){.daily.dn,.daily.dp,.daily.dn .bar i,.daily.dp .bar i{animation:none}}
+.tb button{font-size:10px}
 </style>
 </head>
 <body>
@@ -203,8 +204,9 @@ function calc(el){const v=evalExpr(el.value);if(v!==null&&/[+*/×÷x−–]|.-/.
 function ins(id,o){const i=document.getElementById(id);i.value+=o;i.focus()}
 const amtF=(id,val,ph)=>`<input id="${id}" inputmode="decimal" autocomplete="off" value="${val}" placeholder="${ph||'0.00'}" onblur="calc(this)"><div class="ops">${['+','−','×','÷'].map(o=>`<button type="button" onclick="ins('${id}','${o}')">${o}</button>`).join('')}</div>`;
 function fixMoves(d){(d.tx||[]).forEach(t=>{const mv=t.kind?t.kind==='move':(t.sign!=='+'&&t.sign!=='−');if(mv&&t.note===undefined){t.note='';if(!String(t.label).startsWith('Transfer · '))t.label='Transfer · '+t.label}})}
+const SAL_DEF={lowLim:2500,lowDed:200,disc:400,taxThr:2500,taxLo:14,taxHi:25,dsmf:3,unemp:0.5,hThr:8000,hLo:2,hHi:0.5,lifeMax:44.93};
 function norm(d){
-  fixMoves(d);d.rules=d.rules||[];d.tpls=d.tpls||[];d.last=d.last||{};d.opts=d.opts||{tpl:d.tpls.length>0};d.cats=d.cats||['Transport','Yemək və içmək','Ev','Geyim','Digər'];if(d.v===2)return d;
+  fixMoves(d);d.rules=d.rules||[];d.tpls=d.tpls||[];d.last=d.last||{};d.opts=d.opts||{tpl:d.tpls.length>0};d.cats=d.cats||['Transport','Yemək və içmək','Ev','Geyim','Digər'];d.sal=salNorm(d.sal);if(d.v===2)return d;
   const ng=new Set(d.acc.filter(a=>a.type==='exp').map(a=>a.id));
   d.acc.forEach(a=>{if(ng.has(a.id))a.balance=-a.balance;delete a.type});
   d.tx.forEach(t=>{for(const k in t.deltas)if(ng.has(k))t.deltas[k]=-t.deltas[k]});
@@ -223,7 +225,7 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const txKind=t=>t.kind||(t.sign==='+'?'add':t.sign==='−'?'spend':'move');
 const catOf=t=>t.cat||(txKind(t)==='spend'?'Digər':'');
 const seg=()=>'';
-const VW=['home','tx','stat','set'];
+const VW=['home','tx','stat','sal','set'];
 function anim(d){if(!d)return;const a=$('#app');a.classList.remove('sl','sr');void a.offsetWidth;a.classList.add(d>0?'sl':'sr');hap('tick')}
 const NAV=[];
 const snap=()=>({view,F:{...F},ST:{...ST},y:window.scrollY});
@@ -460,6 +462,7 @@ function renderSet(){
 </div>
   <h2>Ana səhifə</h2><div class="card"><div class="swrow"><span>Tez əlavə düymələri</span><input type="checkbox" switch ${S.opts.tpl?'checked':''} onchange="setOpt('tpl',this.checked)"></div><div class="note" style="margin:6px 2px 0">Açıq olanda Ana səhifədə tez-tez olunan xərclər üçün düymələr görünür. Söndürsən şablonlar silinmir, sadəcə gizlənir.</div></div>
   ${rulesHtml()}<h2>Kateqoriyalar <button onclick="openCat()">+ Yeni</button></h2><div class="card">`+S.cats.map((c,i)=>{const r_=`<div class="acc" onclick="openCat(${i})"><div><div class="n">${esc(c)}</div><div class="t">${S.tx.filter(t=>catOf(t)===c).length} xərc</div></div><div class="t">›</div></div>`;return c==='Digər'?r_:swW(r_,`delCat(${i})`)}).join('')+`</div>
+    <h2>Maaş hesablayıcı</h2><div class="card"><div class="acc" onclick="openSalRules()"><div class="n">Hesablama qaydaları</div><div class="t">›</div></div></div>
     <h2>Data</h2><div class="card"><div class="acc" onclick="exportD()"><div class="n">Nüsxə al</div></div><div class="acc" onclick="importD()"><div class="n">Nüsxəni yüklə</div></div><div class="acc" onclick="resetAll()"><div class="n neg">Bütün datanı sil</div></div></div>`;
 }
 function openCat(i){
@@ -572,7 +575,7 @@ function runRules(){
 function toggleSort(){sortMode=!sortMode;render()}
 function mv(id,d){const i=S.acc.findIndex(a=>a.id===id),j=i+d;if(j<0||j>=S.acc.length)return;[S.acc[i],S.acc[j]]=[S.acc[j],S.acc[i]];save();render()}
 const TI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const TABS=[['home','Ana səhifə',TI('<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>')],['tx','Əməliyyat',TI('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>')],['stat','Statistika',TI('<path d="M5 20v-8M12 20V5M19 20v-12"/>')],['set','Ayarlar',TI('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>')]];
+const TABS=[['home','Ana səhifə',TI('<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>')],['tx','Əməliyyat',TI('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>')],['stat','Statistika',TI('<path d="M5 20v-8M12 20V5M19 20v-12"/>')],['sal','Maaş',TI('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>')],['set','Ayarlar',TI('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>')]];
 function movePill(instant){
   const t=$('#tb'),b=t&&t.querySelector('button.on'),p=t&&t.querySelector('.pill');if(!b||!p)return;
   if(instant)p.style.transition='none';
@@ -591,6 +594,7 @@ function render(){renderMain();updTabs()}
 function renderMain(){
   if(view==='tx')return renderTx();
   if(view==='stat')return renderStat();
+  if(view==='sal')return renderSal();
   if(view==='set')return renderSet();
   const R=S.acc.filter(a=>!isB(a)),B=S.acc.filter(isB);
   const pos=total(R.filter(a=>a.balance>0)),neg=total(R.filter(a=>a.balance<0)),bud=B.reduce((s,a)=>s+Math.max(0,a.balance),0);
@@ -923,6 +927,153 @@ function rmTx(id){
   const t=S.tx.find(x=>x.id===id);if(!t)return;
   for(const k in t.deltas){const a=A(k);if(a)a.balance=r2(a.balance-t.deltas[k])}
   S.tx=S.tx.filter(x=>x.id!==id);save();closeS();render();
+}
+
+// ================= MAAŞ HESABLAYICISI =================
+const numS=v=>{const e=String(v==null?'':v).replace(/,/g,'.').replace(/[×x*]/gi,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/\s/g,'');if(!e)return 0;if(!/^[0-9+\-*/.()]+$/.test(e))return null;try{const r=Function('"use strict";return ('+e+')')();return Number.isFinite(r)?r:null}catch(x){return null}};
+// 3 rəqəmə yuvarlaqlaşdırma, yarım yuxarı (Python Decimal ROUND_HALF_UP kimi)
+const r3=x=>{const s=x<0?-1:1;return s*Math.round(Number((Math.abs(x)*1000).toPrecision(15)))/1000};
+const f3=n=>r3(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:3}).replace(/,/g,' ')+' ₼';
+const pc=n=>String(r3(n)).replace('.',',')+'%';
+const SAL_GR=[
+ ['Güzəştlər (vergi bazasından çıxılır)',[['lowLim','Gross maaş bu məbləği keçmirsə güzəşt tətbiq olunur','₼'],['lowDed','Bu güzəştin məbləği','₼'],['disc','Əlavə güzəşt (VM 102-2) məbləği','₼']]],
+ ['Gəlir vergisi',[['taxThr','Hədd (vergi bazası)','₼'],['taxLo','Həddə qədər dərəcə','%'],['taxHi','Həddən yuxarı hissəyə dərəcə','%']]],
+ ['Sığortalar',[['dsmf','DSMF (gross − həyat sığortası bazasından)','%'],['unemp','İşsizlik sığortası (gross-dan)','%'],['hThr','İcbari tibbi sığorta: hədd (gross)','₼'],['hLo','Həddə qədər dərəcə','%'],['hHi','Həddən yuxarı hissəyə dərəcə','%']]],
+ ['Həyat sığortası',[['lifeMax','Maksimum (gross-un faizi)','%']]]
+];
+function salNorm(x){
+  x=x||{};const n=new Date();
+  if(x.rules&&x.rules.lifeMax===45.02&&!x.rulesAt)x.rules.lifeMax=44.93;
+  x.rules=Object.assign({},SAL_DEF,x.rules||{});
+  x.inp=Object.assign({base:'',award:'0',bonus:'0',maddi:'0',mezun:'0',life:'0',union:'1',disc:false,month:n.getMonth(),year:n.getFullYear()},x.inp||{});
+  x.hist=Array.isArray(x.hist)?x.hist:[];
+  return x;
+}
+function salCalc(I,R){
+  const bad=[],g=k=>{const v=numS(I[k]);if(v===null){bad.push(k);return 0}return v};
+  const base=g('base'),aw=g('award'),bonus=g('bonus'),maddi=g('maddi'),mez=g('mezun'),un=g('union');
+  let life=g('life');
+  const gross=base+base*aw/100+bonus+maddi+mez;
+  const maxLife=gross*R.lifeMax/100;
+  let capped=false;if(life>maxLife){life=maxLife;capped=true}
+  const tb=gross-life;let tx=tb>0?tb:0;const gz=[];
+  if(gross<=R.lowLim){tx-=R.lowDed;gz.push(`${f3(R.lowLim)}-dən aşağı olanlara ${f3(R.lowDed)} güzəşt`)}
+  if(I.disc){tx-=R.disc;gz.push(`VM 102-2 güzəşt: ${f3(R.disc)}`)}
+  if(tx<0)tx=0;
+  let it,ie;
+  if(tx<=R.taxThr){it=tx*R.taxLo/100;ie=`${f3(tx)} × ${pc(R.taxLo)}`}
+  else{const fx=R.taxThr*R.taxLo/100;it=fx+(tx-R.taxThr)*R.taxHi/100;ie=`${f3(fx)} + (${f3(tx)} − ${f3(R.taxThr)}) × ${pc(R.taxHi)}`}
+  const dsmf=tb*R.dsmf/100,unemp=gross*R.unemp/100,union=(gross-maddi)*un/100;
+  let hi,he;
+  if(gross<=R.hThr){hi=gross*R.hLo/100;he=`${f3(gross)} × ${pc(R.hLo)}`}
+  else{const fx=R.hThr*R.hLo/100;hi=fx+(gross-R.hThr)*R.hHi/100;he=`${f3(fx)} + (${f3(gross)} − ${f3(R.hThr)}) × ${pc(R.hHi)}`}
+  const ded=it+dsmf+unemp+union+hi,net=gross-ded-life;
+  return{bad,capped,maxLife,gz,taxable:tx,
+    gross,life,it,dsmf,unemp,union,hi,ded,net,
+    ie,de:`${f3(tb)} × ${pc(R.dsmf)}`,ue:`${f3(gross)} × ${pc(R.unemp)}`,ne:`(${f3(gross)} − ${f3(maddi)}) × ${pc(un)}`,he};
+}
+function salBody(c){
+  const row=(t,m,v,cls)=>`<div class="tx" style="cursor:default"><div><div>${t}</div>${m?`<div class="m">${m}</div>`:''}</div><span class="num ${cls||''}" style="white-space:nowrap">${f3(v)}</span></div>`;
+  return `<div class="trio" style="margin:6px 0 10px"><div><small>Gross</small><b class="num">${f3(c.gross)}</b></div><div><small>Tutulmalar</small><b class="num neg">${f3(c.ded+c.life)}</b></div><div><small>Xalis</small><b class="num pos">${f3(c.net)}</b></div></div>`
+   +row('Gross maaş','Əsas maaş + mükafat + bonus + maddi yardım + məzuniyyət pulu',c.gross,'pos')
+   +row('Həyat sığortası','',c.life,'neg')
+   +(c.gz.length?`<div class="note" style="margin:6px 0">Güzəştlər: ${c.gz.join('; ')}<br>Vergi bazası: ${f3(c.taxable)}</div>`:`<div class="note" style="margin:6px 0">Vergi bazası: ${f3(c.taxable)}</div>`)
+   +row('Gəlir vergisi',c.ie,c.it,'neg')
+   +row('DSMF',c.de,c.dsmf,'neg')
+   +row('İşsizlik sığortası',c.ue,c.unemp,'neg')
+   +row('Həmkarlar ödənişi',c.ne,c.union,'neg')
+   +row('İcbari tibbi sığorta',c.he,c.hi,'neg');
+}
+function salRes(){
+  const c=salCalc(S.sal.inp,S.sal.rules);
+  return `<small style="color:var(--mute);font-size:14px">Xalis maaş</small><div class="num pos" style="font-size:40px;font-weight:700;line-height:1.1;margin:2px 0 4px">${f3(c.net)}</div>`
+   +(c.bad.length?`<div class="note neg" style="margin:0 0 6px">Bəzi xanalarda səhv dəyər var, onlar 0 sayıldı.</div>`:'')
+   +(c.capped?`<div class="note" style="margin:0 0 6px">Həyat sığortası maksimuma (${f3(c.maxLife)}) endirildi.</div>`:'')
+   +salBody(c);
+}
+function salMax(){const c=salCalc(S.sal.inp,S.sal.rules);return `Maksimum: ${f3(c.maxLife)} (${pc(S.sal.rules.lifeMax)})`}
+function updSal(k,v){
+  S.sal.inp[k]=v;save();
+  const r=$('#salres');if(r)r.innerHTML=salRes();
+  const m=$('#salmax');if(m)m.textContent=salMax();
+}
+function salFill(){const c=salCalc(S.sal.inp,S.sal.rules),v=String(Math.floor(c.maxLife*1000)/1000);$('#s-life').value=v;updSal('life',v)}
+function salF(id,k,lbl,ph){return `<label>${lbl}</label><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="${ph||'0'}" value="${esc(S.sal.inp[k])}" oninput="updSal('${k}',this.value)">`}
+function renderSal(){
+  const I=S.sal.inp,R=S.sal.rules,yy=new Date().getFullYear();
+  const yrs=[];for(let y=Math.min(yy-6,+I.year);y<=Math.max(yy+2,+I.year);y++)yrs.push(y);
+  const h=[...S.sal.hist].sort((a,b)=>(b.y*12+b.m)-(a.y*12+a.m));
+  $('#app').innerHTML=`<div class="card"><div class="two"><div><label style="margin-top:0">Ay</label><select onchange="updSal('month',+this.value)">${MON.map((m,i)=>`<option value="${i}" ${i===+I.month?'selected':''}>${m}</option>`).join('')}</select></div><div><label style="margin-top:0">İl</label><select onchange="updSal('year',+this.value)">${yrs.map(y=>`<option ${y===+I.year?'selected':''}>${y}</option>`).join('')}</select></div></div>
+  ${salF('s-base','base','Əsas maaş (₼)','0.00')}
+  <div class="two"><div>${salF('s-award','award','Mükafat (%)')}</div><div>${salF('s-union','union','Həmkarlar (%)')}</div></div>
+  ${salF('s-bonus','bonus','Əlavə gəlir – bonus (₼)')}
+  <div class="two"><div>${salF('s-maddi','maddi','Maddi yardım (₼)')}</div><div>${salF('s-mezun','mezun','Məzuniyyət pulu (₼)')}</div></div>
+  ${salF('s-life','life','Həyat sığortası (₼)')}
+  <div class="note" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span id="salmax">${salMax()}</span><button type="button" class="chk" style="margin:0;background:none;border:0;color:var(--tint);font:600 13px inherit;padding:4px 0" onclick="salFill()">Maksimumu yaz</button></div>
+  <div class="swrow" style="margin-top:8px"><span>Güzəşt (${f3(R.disc)})</span><input type="checkbox" switch ${I.disc?'checked':''} onchange="updSal('disc',this.checked)"></div></div>
+  <div class="card" id="salres">${salRes()}</div>
+  <button class="btn" onclick="openSalAdd()">Xalis maaşı hesaba əlavə et</button>
+  <button class="btn alt" style="color:var(--ink)" onclick="saveSal()">Bu ayı yadda saxla</button>
+  <button class="btn alt" style="color:var(--ink)" onclick="openSalRules()">Hesablama qaydalarını dəyiş</button>
+  <h2>Yadda saxlanılanlar</h2><div class="card">`+(h.length?h.map(x=>swW(`<div class="acc" onclick="openSalRec('${x.id}')"><div><div class="n">${MON[x.m]} ${x.y}</div><div class="t num">Gross ${f3(x.c.gross)}</div></div><div class="b num pos">${f3(x.c.net)}</div></div>`,`delSal('${x.id}')`)).join(''):'<div class="empty">Hələ yadda saxlanılmış ay yoxdur. Saxlanılan ayın nəticəsi sonradan qaydalar dəyişsə də dəyişmir.</div>')+`</div>`;
+}
+function openSalAdd(){
+  const R=S.acc.filter(a=>!isB(a));
+  if(!R.length)return alert('Əvvəlcə pul hesabı yarat.');
+  const I=S.sal.inp,c=salCalc(I,S.sal.rules),sel=R.some(a=>a.id===S.last.to)?S.last.to:R[0].id;
+  openS(`<h3>Maaşı hesaba əlavə et</h3><label>Məbləğ</label>${amtF('f-amt',String(r2(c.net)))}
+  <label>Qeyd</label><input id="f-note" value="Maaş · ${MON[+I.month]} ${I.year}">
+  <label>Hansı hesaba</label><select id="f-to">${opts(R,sel)}</select>
+  <label>Tarix</label><input id="f-date" type="date" value="${ymd(new Date())}" max="${ymd(new Date())}">
+  <button class="btn" onclick="doSalAdd()">Təsdiq et</button>`);
+}
+function doSalAdd(){
+  const amt=num($('#f-amt').value);
+  if(amt===null||amt<=0)return alert('Məbləği düzgün yaz.');
+  if($('#f-date').value>ymd(new Date()))return alert('Gələcək tarixə əməliyyat yazmaq olmaz.');
+  const a=A($('#f-to').value),note=$('#f-note').value.trim()||'Maaş';
+  S.last={...S.last,to:a.id};
+  post(`${note} · ${a.name}`,'+',amt,{[a.id]:amt},{kind:'add',d:dateTs($('#f-date').value),note});
+  salToast('Hesaba əlavə olundu');
+}
+function salToast(m){const e=$('#toast');e.innerHTML=`<span>${m}</span>`;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.hidden=true},2500)}
+function saveSal(){
+  const I=S.sal.inp,c=salCalc(I,S.sal.rules),y=+I.year,m=+I.month;
+  const old=S.sal.hist.some(h=>h.y===y&&h.m===m);
+  if(old&&!confirm(`${MON[m]} ${y} artıq saxlanılıb. Üzərinə yazılsın?`))return;
+  S.sal.hist=S.sal.hist.filter(h=>!(h.y===y&&h.m===m));
+  S.sal.hist.push({id:uid(),y,m,inp:{...I},c});
+  if(!save())return;hap('ok');render();salToast(`${MON[m]} ${y} saxlanıldı`);
+}
+function openSalRec(id){
+  const x=S.sal.hist.find(h=>h.id===id);if(!x)return;
+  openS(`<h3>${MON[x.m]} ${x.y}</h3><div class="num pos" style="font-size:34px;font-weight:700;margin-bottom:6px">${f3(x.c.net)}</div>${salBody(x.c)}
+  <button class="btn" onclick="loadSal('${id}')">Formaya yüklə</button><button class="btn alt" onclick="closeS();delSal('${id}')">Sil</button>`);
+}
+function loadSal(id){const x=S.sal.hist.find(h=>h.id===id);if(!x)return;S.sal.inp=Object.assign({},S.sal.inp,x.inp);save();closeS();render();scrollTo(0,0)}
+function delSal(id){
+  if(!confirm('Bu ay silinsin?'))return;
+  S.sal.hist=S.sal.hist.filter(h=>h.id!==id);save();render();
+}
+function openSalRules(){
+  const R=S.sal.rules,at=S.sal.rulesAt?dmy(new Date(S.sal.rulesAt)):'';
+  openS(`<h3>Maaş hesablama qaydaları</h3><div class="note" style="margin:-6px 0 6px">Faiz və hədlər dəyişəndə burada düzəlt. Yeni qaydalar yalnız bundan sonrakı hesablamalara təsir edir, saxlanılmış aylar dəyişmir.${at?` Son dəyişiklik: ${at}.`:''}</div>`
+  +SAL_GR.map(g=>`<div style="margin:18px 0 2px;font-size:13px;font-weight:700">${g[0]}</div>`+g[1].map(f=>`<label>${f[1]} (${f[2]})</label><input id="sr-${f[0]}" inputmode="decimal" autocomplete="off" value="${R[f[0]]}">`).join('')).join('')
+  +`<div class="note" style="margin-top:12px">Gəlir vergisi həddən yuxarıda: hədd × aşağı dərəcə + (baza − hədd) × yuxarı dərəcə. Tibbi sığorta da eyni qaydadadır.</div>
+  <button class="btn" onclick="saveSalRules()">Yadda saxla</button><button class="btn alt" style="color:var(--ink)" onclick="resetSalRules()">Standart qaydalara qayıt</button>`);
+}
+function saveSalRules(){
+  const n={};
+  for(const g of SAL_GR)for(const f of g[1]){
+    const v=numS($('#sr-'+f[0]).value);
+    if(v===null||v<0)return alert('Səhv dəyər: '+f[1]);
+    n[f[0]]=v;
+  }
+  S.sal.rules=n;S.sal.rulesAt=Date.now();save();closeS();render();salToast('Qaydalar yeniləndi');
+}
+function resetSalRules(){
+  if(!confirm('Bütün qaydalar standart dəyərlərə qayıtsın?'))return;
+  S.sal.rules=Object.assign({},SAL_DEF);S.sal.rulesAt=Date.now();save();closeS();render();
 }
 
 function exportD(){
