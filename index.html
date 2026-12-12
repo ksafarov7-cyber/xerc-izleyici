@@ -89,6 +89,7 @@ body{overflow-x:clip}
 .box{overscroll-behavior:contain}.box::before{content:"";display:block;width:38px;height:4px;border-radius:2px;background:var(--line);margin:-8px auto 14px}
 .warn{position:fixed;top:0;left:0;right:0;z-index:40;background:var(--neg);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 8px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:13px}
 .warn button{background:#fff;color:var(--neg);border:0;border-radius:10px;padding:7px 12px;font:700 13px inherit;flex:none}
+.warn.bk{background:#B45309;z-index:39}.warn.bk button{color:#B45309}.warn .bkb{display:flex;gap:8px;flex:none}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.trio small{display:block;color:var(--mute);font-size:12px}.trio b{display:block;font-size:17px;margin-top:2px}
 .fab{transition:transform .12s ease,opacity .12s ease}
 button,.acc{touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -161,6 +162,7 @@ body{position:relative;padding-top:calc(env(safe-area-inset-top,0px) + 58px)}
 <div id="app"></div>
 <div class="dock"><nav class="tb" id="tb"></nav><button class="fab" aria-label="Əməliyyat əlavə et" onclick="openOp('spend')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <div class="toast" id="toast" hidden></div>
+<div class="warn bk" id="bk" hidden><span id="bkt"></span><div class="bkb"><button onclick="exportF()">Nüsxə al</button><button onclick="bkHide()">✕</button></div></div>
 <div class="warn" id="warn" hidden><span>Data yadda saxlanmadı! Nüsxə al, yoxsa itə bilər.</span><button onclick="exportD()">Nüsxə al</button></div>
 <div class="sheet" id="sheet" hidden onclick="if(event.target===this)sheetTap()"><div class="box" id="box"></div></div>
 
@@ -198,7 +200,16 @@ document.addEventListener('click',e=>{
 },true);
 let saveBad=false;
 const warn=on=>{const e=document.getElementById('warn');if(e)e.hidden=!on};
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));if(saveBad){saveBad=false;warn(0)}return true}catch(e){saveBad=true;warn(1);return false}};
+const save=()=>{mirror();try{localStorage.setItem(K,JSON.stringify(S));if(saveBad){saveBad=false;warn(0)}return true}catch(e){saveBad=true;warn(1);return false}};
+// ---- İkinci yaddaş: IndexedDB (localStorage ilə paralel yazılır; localStorage boş qalsa buradan bərpa olunur)
+const IDB={db:null,
+  open(){return new Promise((res,rej)=>{try{const r=indexedDB.open('xerc-db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
+  get(k){return new Promise((res,rej)=>{const q=IDB.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+  set(k,v){return new Promise((res,rej)=>{const t=IDB.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+};
+let idbReady=false,idbTimer=0;
+function mirrorNow(){clearTimeout(idbTimer);idbTimer=0;if(idbReady&&IDB.db)IDB.set('state',JSON.stringify(S)).catch(()=>{})}
+function mirror(){if(!idbReady||!IDB.db)return;clearTimeout(idbTimer);idbTimer=setTimeout(mirrorNow,300)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const r2=n=>Math.round(n*100)/100;
 // mənfi işarəsi göstərilmir: qırmızı rəng = xərc/borc
@@ -224,7 +235,19 @@ function norm(d){
   d.v=2;return d;
 }
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+const fresh=!S;
 S=norm(S||{acc:[],tx:[],v:2});save();
+(async()=>{
+  try{
+    IDB.db=await IDB.open();
+    if(fresh&&!S.acc.length&&!S.tx.length){
+      const raw=await IDB.get('state');
+      if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.acc)&&Array.isArray(d.tx)&&(d.acc.length||d.tx.length)){S=norm(d);save();render();bkCheck()}}
+    }
+    idbReady=true;mirrorNow();
+  }catch(e){idbReady=false}
+})();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 const A=id=>S.acc.find(a=>a.id===id);
 const total=l=>l.reduce((s,a)=>s+a.balance,0);
 function daysLeft(){const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()+1}
@@ -474,7 +497,7 @@ function renderSet(){
   <h2>Ana səhifə</h2><div class="card"><div class="swrow"><span>Tez əlavə düymələri</span><input type="checkbox" switch ${S.opts.tpl?'checked':''} onchange="setOpt('tpl',this.checked)"></div><div class="note" style="margin:6px 2px 0">Açıq olanda Ana səhifədə tez-tez olunan xərclər üçün düymələr görünür. Söndürsən şablonlar silinmir, sadəcə gizlənir.</div></div>
   ${rulesHtml()}<h2>Kateqoriyalar <button onclick="openCat()">+ Yeni</button></h2><div class="card">`+S.cats.map((c,i)=>{const r_=`<div class="acc" onclick="openCat(${i})"><div><div class="n">${esc(c)}</div><div class="t">${S.tx.filter(t=>catOf(t)===c).length} xərc</div></div><div class="t">›</div></div>`;return c==='Digər'?r_:swW(r_,`delCat(${i})`)}).join('')+`</div>
     <h2>Maaş hesablayıcı</h2><div class="card"><div class="acc" onclick="openSalRules()"><div class="n">Hesablama qaydaları</div><div class="t">›</div></div></div>
-    <h2>Data</h2><div class="card"><div class="acc" onclick="exportD()"><div class="n">Nüsxə al</div></div><div class="acc" onclick="importD()"><div class="n">Nüsxəni yüklə</div></div><div class="acc" onclick="resetAll()"><div class="n neg">Bütün datanı sil</div></div></div>`;
+    <h2>Data</h2><div class="card"><div class="note" style="margin:0 2px 6px">${bkText()} Hər 2 həftədən bir nüsxə al.</div><div class="acc" onclick="exportF()"><div><div class="n">Nüsxəni fayl kimi saxla</div><div class="t">Files, iCloud Drive, Telegram</div></div><div class="t">›</div></div><div class="acc" onclick="importF()"><div class="n">Fayldan bərpa et</div></div><div class="acc" onclick="exportD()"><div class="n">Mətn kimi kopyala</div></div><div class="acc" onclick="importD()"><div class="n">Mətni yapışdırıb bərpa et</div></div><div class="acc" onclick="resetAll()"><div class="n neg">Bütün datanı sil</div></div></div><div class="note" style="text-align:center;margin-top:14px">Versiya v12</div>`;
 }
 function openCat(i){
   const c=i===undefined?'':S.cats[i],fix=c==='Digər';
@@ -1165,13 +1188,50 @@ function delPlanLine(id){const P=PL();if(!P)return;P.lines=P.lines.filter(l=>l.i
 
 function exportD(){
   const j=JSON.stringify(S);
-  (navigator.clipboard?navigator.clipboard.writeText(j):Promise.reject()).then(()=>alert('Nüsxə kopyalandı. Qeydlər və ya mesajlar tətbiqində saxla.')).catch(()=>prompt('Bu mətni kopyala və saxla:',j));
+  (navigator.clipboard?navigator.clipboard.writeText(j):Promise.reject()).then(()=>{markBk();alert('Nüsxə kopyalandı. Qeydlər və ya mesajlar tətbiqində saxla.')}).catch(()=>{markBk();prompt('Bu mətni kopyala və saxla:',j)});
 }
 function importD(){
   const j=prompt('Əvvəl aldığın nüsxəni bura yapışdır (cari data əvəz olunacaq):');
   if(!j)return;
-  try{const d=JSON.parse(j);if(!Array.isArray(d.acc)||!Array.isArray(d.tx))throw 0;S=norm(d);save();render()}catch(e){alert('Nüsxə oxunmadı.')}
+  applyImport(j);
 }
+// ---- Fayl nüsxəsi (Share Sheet → Files / iCloud Drive / Telegram)
+async function exportF(){
+  const j=JSON.stringify(S),name='xerc-nusxe-'+ymd(new Date())+'.json';
+  try{
+    const f=new File([j],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Xərc nüsxəsi'});markBk();return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download=name;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);markBk();
+  }catch(e){exportD()}
+}
+function importF(){
+  const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain';
+  i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;f.text().then(applyImport).catch(()=>alert('Fayl oxunmadı.'))};
+  i.click();
+}
+function applyImport(j){
+  try{
+    const d=JSON.parse(j);if(!Array.isArray(d.acc)||!Array.isArray(d.tx))throw 0;
+    if(!confirm('Cari data bu nüsxə ilə əvəz olunsun?\n('+d.acc.length+' hesab, '+d.tx.length+' əməliyyat)'))return;
+    try{localStorage.setItem('xerc-prev',JSON.stringify(S))}catch(e){}
+    S=norm(d);save();NAV.length=0;view='home';render();alert('Nüsxə bərpa olundu.');
+  }catch(e){alert('Nüsxə oxunmadı.')}
+}
+// ---- Nüsxə xatırlatması (14 gün)
+let bkHidden=false;
+function bkTimes(){let l=0,b=0;try{l=+localStorage.getItem('xerc-lastbk')||0;b=+localStorage.getItem('xerc-bkbase')||0;if(!b){b=Date.now();localStorage.setItem('xerc-bkbase',String(b))}}catch(e){}return{l,b}}
+function bkText(){const{l}=bkTimes();if(!l)return 'Hələ nüsxə alınmayıb.';const d=Math.floor((Date.now()-l)/864e5);return 'Son nüsxə: '+(d<1?'bu gün':d+' gün əvvəl')+'.'}
+function bkCheck(){
+  const b=document.getElementById('bk');if(!b)return;
+  const{l,b:base}=bkTimes(),age=Math.floor((Date.now()-(l||base))/864e5);
+  const show=!bkHidden&&S.tx.length>0&&age>=14;
+  b.hidden=!show;if(show)document.getElementById('bkt').textContent=l?'Son nüsxədən '+age+' gün keçib.':'Hələ nüsxə alınmayıb.';
+}
+function bkHide(){bkHidden=true;bkCheck()}
+function markBk(){try{localStorage.setItem('xerc-lastbk',String(Date.now()))}catch(e){}bkCheck();if(view==='set')render()}
 
 // ---- Sürüşdürmə jestləri
 // 1) səhifələr arası: sola → növbəti, sağa → əvvəlki (Ana səhifə · Əməliyyatlar · Statistika · ⚙︎)
@@ -1266,7 +1326,8 @@ document.addEventListener('touchstart',()=>{},{passive:true});
 try{new MutationObserver(()=>{if(!hsQ){hsQ=1;requestAnimationFrame(decorate)}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 applyTheme();decorate();
 runRules();render();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&runRules())render()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)mirrorNow();else{bkCheck();if(runRules())render()}});
+bkCheck();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
