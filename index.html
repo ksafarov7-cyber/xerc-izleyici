@@ -12,6 +12,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Xərc İzləyici</title>
+<link rel="stylesheet" href="./glass-assets/tracker.css?v=14">
+<script defer src="./glass-assets/tracker.js?v=14"></script>
 <style>
 :root{--bg:#eef1f4;--card:rgba(255,255,255,.58);--ink:#14202B;--mute:#6b7885;--line:rgba(20,32,43,.11);--pos:#0B7A5C;--neg:#C2410C;--acc:#14202B;--onacc:#fff;--gl:rgba(255,255,255,.55);--tbg:rgba(255,255,255,.28);--glb:rgba(255,255,255,.7);--field:rgba(255,255,255,.55);--sheet:rgba(255,255,255,.8);--shd:0 8px 30px rgba(20,32,43,.09);--tbon:rgba(255,255,255,.85);--tint:#2F6FDE;--fabbg:rgba(20,32,43,.86);--b1:rgba(47,111,222,.28);--b2:rgba(11,122,92,.24);--b3:rgba(224,138,0,.20)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e141a;--card:rgba(34,46,58,.52);--ink:#eaf0f5;--mute:#8a98a6;--line:rgba(255,255,255,.12);--pos:#34d399;--neg:#fb923c;--acc:#eaf0f5;--onacc:#0e141a;--gl:rgba(40,52,66,.5);--tbg:rgba(40,52,66,.32);--glb:rgba(255,255,255,.16);--field:rgba(255,255,255,.07);--sheet:rgba(26,36,47,.82);--shd:0 8px 30px rgba(0,0,0,.35);--tbon:rgba(255,255,255,.16);--tint:#6AA6FF;--fabbg:rgba(234,240,245,.9);--b1:rgba(47,111,222,.32);--b2:rgba(11,122,92,.28);--b3:rgba(224,138,0,.16)}}
@@ -58,11 +60,11 @@ h2 span{display:flex;gap:16px}
 @media(prefers-reduced-motion:reduce){.box{animation:none}}
 .box h3{margin:0 0 12px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
-input,select,textarea{width:100%;font-size:16px;font-family:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+:is(input,select,textarea):where(:not([data-slot])){width:100%;font-size:16px;font-family:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
 input[type=date],select{display:block;height:46px;min-width:0;max-width:100%;margin:0}
 input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;line-height:20px}
 input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:20px;margin:0}
-input[type=date]::-webkit-calendar-picker-indicator{display:none}
+input[type=date]::-webkit-calendar-picker-indicator{pointer-events:none}
 .chk{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink);font-size:15px}.chk input{width:20px;height:20px}
 .tabs{display:flex;gap:6px;margin-bottom:6px}
 .tabs button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:600 14px inherit}
@@ -155,6 +157,71 @@ body{position:relative;padding-top:calc(env(safe-area-inset-top,0px) + 58px)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 4px 10px;margin:0 -4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px inherit}
 .chip.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+/* Reflections sit over each control's own tint, including selected and destructive states. */
+:root{
+  --glass-shine:radial-gradient(ellipse at 18% 0%,rgba(255,255,255,.32),transparent 52%),
+    linear-gradient(158deg,rgba(255,255,255,.16),transparent 47%,rgba(92,163,200,.10) 78%,rgba(255,255,255,.17));
+  --glass-edge:inset 0 1px 1px rgba(255,255,255,.68),inset 1px 0 1px rgba(255,255,255,.26),
+    inset 0 -1px 2px rgba(79,112,143,.27),0 3px 9px rgba(27,50,70,.10);
+}
+:is(.gear,.dock .fab,.pill,.tb::before,.seg button,.tabs button,.chips button,.chip,
+    .ops button,.mv button,.pnav button,.foot button,.tpl,.sbtn,.btn,.toast,.warn button,
+    h2 button,.srch button){
+  background-image:var(--glass-shine);
+  box-shadow:var(--glass-edge);
+}
+:is(.seg,.tabs,.ops,.mv,.pnav,.foot,.chips) button:not(.on),
+.sbtn:not(.p),.btn.alt,h2 button,.srch button{background-color:var(--field)}
+:is(.gear,.dock .fab,.tb::before,.toast){
+  -webkit-backdrop-filter:blur(16px) saturate(165%);
+  backdrop-filter:blur(16px) saturate(165%);
+}
+.toast{background-color:var(--fabbg)}
+h2 button,.srch button{border-radius:999px;padding:6px 12px}
+.srch button{right:6px}
+.box,.card{background-image:linear-gradient(135deg,rgba(255,255,255,.09),transparent 48%)}
+:is(input:not([type=checkbox],[type=file],[type=hidden],.hs),select,textarea):where(:not([data-slot])){
+  background-image:linear-gradient(165deg,rgba(255,255,255,.13),transparent 52%);
+  box-shadow:inset 0 1px 3px rgba(34,60,78,.10),0 1px 0 var(--glb);
+}
+select option{background:var(--bg);color:var(--ink)}
+.chk input{accent-color:var(--pos)}
+@media(hover:hover){
+  :is(.gear,.fab,.tpl,.btn,.sbtn,.chip,.ops button,.tabs button,.seg button):enabled:hover{
+    box-shadow:var(--glass-edge),0 0 0 1px var(--glb);
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .toast:not([hidden]){animation:glass-arrive .2s ease-out}
+  @keyframes glass-arrive{from{opacity:0;translate:0 8px}}
+}
+.glass-settings{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:16px;z-index:5}
+.glass-segments{margin-top:10px}
+.glass-segments{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:3px;scrollbar-width:none}
+.glass-segments::-webkit-scrollbar{display:none}
+.btn{
+  display:block;border:1px solid var(--glb);border-radius:999px;
+  background-color:var(--acc);background-image:var(--glass-shine);
+  box-shadow:var(--glass-edge);
+  font-family:inherit;font-size:15px;font-weight:600;line-height:20px;
+  margin-top:10px;padding:13px 16px;
+}
+.btn.alt{background-color:var(--field);background-image:var(--glass-shine)}
+html{overflow-x:clip}
+.tracker-date-dialog{margin:auto;width:min(330px,calc(100% - 32px));max-height:90dvh;overflow:auto;padding:18px;border:1px solid var(--glb);border-radius:22px;background:var(--bg);color:var(--ink);box-shadow:var(--shd);text-align:center}
+.tracker-date-dialog::backdrop{background:rgba(0,0,0,.42)}
+.tracker-date-dialog h3{font-size:17px;font-weight:650;margin:0 0 8px}
+.tracker-date-dialog [role=spinbutton]{color:transparent;background:transparent;padding:0;border:0;box-shadow:none;caret-color:transparent}
+.date-actions{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.date-actions button{border-radius:999px;background:var(--field);color:var(--ink);padding:8px 16px}
+.date-actions button:last-child{background:var(--acc);color:var(--onacc)}
+.transaction-filters{margin-top:12px}
+.filter-date{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}
+.decision-button{border-radius:999px;padding:9px 16px;background:var(--field);color:var(--ink);font-weight:600}
+.decision-button.primary{background:var(--acc);color:var(--onacc)}
+[data-glass-host]:has(> input:focus-visible){outline:2px solid var(--pos);outline-offset:2px}
+[data-glass-host]>input:focus-visible{outline:none}
+#app .card>div:has([data-slot="select-trigger"]){margin-top:10px}
 </style>
 </head>
 <body>
@@ -303,16 +370,16 @@ function txList(){
   const sp=l.filter(t=>txKind(t)==='spend').reduce((a,t)=>a+t.amt,0);
   return `<div class="card sum"><span>${l.length} əməliyyat</span><span>Xərc cəmi <b class="num ${sp?'neg':''}">${fmt(sp)}</b></span></div>${dayGroups(l,txLim)}${l.length>txLim?`<button class="btn alt" onclick="moreTx()">Daha çox göstər · ${l.length-txLim} qalıb</button>`:''}`;
 }
-function updTx(v){F.q=v;txLim=300;$('#txres').innerHTML=txList();$('#qx').hidden=!v}
+function updTx(v){F.q=v;txLim=300;$('#txres').innerHTML=txList();const clear=$('#qx');if(clear)clear.hidden=!v}
 function clearQ(){const i=$('#q');i.value='';updTx('');i.focus()}
 function renderTx(){
   const so=(v,c,txt)=>`<option value="${v}" ${c===v?'selected':''}>${txt}</option>`;
   $('#app').innerHTML=seg()+`<div class="card"><div class="srch"><input id="q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Axtar: qeyd, məbləğ, kateqoriya, tarix" value="${esc(F.q)}" oninput="updTx(this.value)"><button type="button" id="qx" onclick="clearQ()" ${F.q?'':'hidden'} aria-label="Axtarışı təmizlə">✕</button></div>
-  <label>Növ</label><select onchange="setF('type',this.value)">${so('all',F.type,'Hamısı')}${so('add',F.type,'Əlavə')}${so('spend',F.type,'Xərc')}${so('move',F.type,'Transfer')}</select>
+  <div id="txfilters"><label>Növ</label><select onchange="setF('type',this.value)">${so('all',F.type,'Hamısı')}${so('add',F.type,'Əlavə')}${so('spend',F.type,'Xərc')}${so('move',F.type,'Transfer')}</select>
   <label>Hesab</label><select onchange="setF('acc',this.value)">${so('',F.acc||'','Hamısı')}${S.acc.map(a=>so(a.id,F.acc||'',a.name)).join('')}</select>
   <label>Kateqoriya</label><select onchange="setF('cat',this.value)">${so('all',F.cat,'Hamısı')}${S.cats.map(c=>so(c,F.cat,c)).join('')}</select>
   <div class="two"><div><label>Başlanğıc tarix</label><input type="date" value="${F.from}" onchange="setFD('from',this.value)"></div><div><label>Son tarix</label><input type="date" value="${F.to}" onchange="setFD('to',this.value)"></div></div>
-  <div class="chips"><button onclick="quick('today')">Bu gün</button><button onclick="quick('week')">Bu həftə</button><button onclick="quick('month')">Bu ay</button><button onclick="clearF()">Təmizlə</button></div></div>
+  <div class="chips"><button onclick="quick('today')">Bu gün</button><button onclick="quick('week')">Bu həftə</button><button onclick="quick('month')">Bu ay</button><button onclick="clearF()">Təmizlə</button></div></div></div>
   <div id="txres">${txList()}</div>`;
 }
 let ST={p:'month',off:0},lastRows=[];
@@ -485,6 +552,7 @@ function applyTheme(){
   const v=getTheme(),r=document.documentElement;
   if(v==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',v);
   let dark=v==='dark';if(v==='auto'){try{dark=matchMedia('(prefers-color-scheme:dark)').matches}catch(e){}}
+  r.classList.toggle('glass-dark',dark);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0e141a':'#eef1f4';
 }
 function setOpt(k,v){S.opts[k]=!!v;if(k==='tpl'&&!v)tplEd=false;save()}
@@ -497,7 +565,7 @@ function renderSet(){
   <h2>Ana səhifə</h2><div class="card"><div class="swrow"><span>Tez əlavə düymələri</span><input type="checkbox" switch ${S.opts.tpl?'checked':''} onchange="setOpt('tpl',this.checked)"></div><div class="note" style="margin:6px 2px 0">Açıq olanda Ana səhifədə tez-tez olunan xərclər üçün düymələr görünür. Söndürsən şablonlar silinmir, sadəcə gizlənir.</div></div>
   ${rulesHtml()}<h2>Kateqoriyalar <button onclick="openCat()">+ Yeni</button></h2><div class="card">`+S.cats.map((c,i)=>{const r_=`<div class="acc" onclick="openCat(${i})"><div><div class="n">${esc(c)}</div><div class="t">${S.tx.filter(t=>catOf(t)===c).length} xərc</div></div><div class="t">›</div></div>`;return c==='Digər'?r_:swW(r_,`delCat(${i})`)}).join('')+`</div>
     <h2>Maaş hesablayıcı</h2><div class="card"><div class="acc" onclick="openSalRules()"><div class="n">Hesablama qaydaları</div><div class="t">›</div></div></div>
-    <h2>Data</h2><div class="card"><div class="note" style="margin:0 2px 6px">${bkText()} Hər 2 həftədən bir nüsxə al.</div><div class="acc" onclick="exportF()"><div><div class="n">Nüsxəni fayl kimi saxla</div><div class="t">Files, iCloud Drive, Telegram</div></div><div class="t">›</div></div><div class="acc" onclick="importF()"><div class="n">Fayldan bərpa et</div></div><div class="acc" onclick="exportD()"><div class="n">Mətn kimi kopyala</div></div><div class="acc" onclick="importD()"><div class="n">Mətni yapışdırıb bərpa et</div></div><div class="acc" onclick="resetAll()"><div class="n neg">Bütün datanı sil</div></div></div><div class="note" style="text-align:center;margin-top:14px">Versiya v12</div>`;
+    <h2>Data</h2><div class="card"><div class="note" style="margin:0 2px 6px">${bkText()} Hər 2 həftədən bir nüsxə al.</div><div class="acc" onclick="exportF()"><div><div class="n">Nüsxəni fayl kimi saxla</div><div class="t">Files, iCloud Drive, Telegram</div></div><div class="t">›</div></div><div class="acc" onclick="importF()"><div class="n">Fayldan bərpa et</div></div><div class="acc" onclick="exportD()"><div class="n">Mətn kimi kopyala</div></div><div class="acc" onclick="importD()"><div class="n">Mətni yapışdırıb bərpa et</div></div><div class="acc" onclick="resetAll()"><div class="n neg">Bütün datanı sil</div></div></div><div class="note" style="text-align:center;margin-top:14px">Versiya v14</div>`;
 }
 function openCat(i){
   const c=i===undefined?'':S.cats[i],fix=c==='Digər';
@@ -513,14 +581,15 @@ function saveCat(i){
   else{const o=S.cats[i];S.cats[i]=n;S.tx.forEach(t=>{if(t.cat===o)t.cat=n});S.rules.forEach(r=>{if(r.cat===o)r.cat=n});S.tpls.forEach(r=>{if(r.cat===o)r.cat=n});F.cat==='all'||F.cat!==o||(F.cat=n)}
   save();closeS();render();
 }
-function delCat(i){
+function askAction(message, action){return window.trackerConfirm ? window.trackerConfirm(message,action) : window.confirm(message)}
+async function delCat(i){
   const o=S.cats[i];
-  if(!confirm(`"${o}" silinsin? Bu kateqoriyanın xərcləri "Digər"ə keçəcək.`))return;
+  if(!await askAction(`"${o}" silinsin? Bu kateqoriyanın xərcləri "Digər"ə keçəcək.`, 'Sil'))return;
   S.tx.forEach(t=>{if(t.cat===o)t.cat='Digər'});S.rules.forEach(r=>{if(r.cat===o)r.cat='Digər'});S.tpls.forEach(r=>{if(r.cat===o)r.cat='Digər'});
   S.cats.splice(i,1);if(F.cat===o)F.cat='all';save();closeS();render();
 }
-function resetAll(){
-  if(!confirm('BÜTÜN data silinsin? Bunu geri qaytarmaq olmaz.')||!confirm('Əminsən? Əvvəlcə nüsxə almaq məsləhətdir.'))return;
+async function resetAll(){
+  if(!await window.trackerConfirm?.('Bütün hesablar və əməliyyatlar silinəcək. Əvvəlcə nüsxə ala bilərsən.', 'Bütün məlumatları sil', true))return;
   S=norm({acc:[],tx:[],rules:[],v:2});save();NAV.length=0;view='home';render();
 }
 function sched(r){return r.freq==='daily'?'hər gün':r.freq==='weekly'?'həftədə: '+WD.filter(w=>r.days.includes(w[1])).map(w=>w[0]).join(', '):'hər ayın '+r.dom+'-i'}
@@ -617,17 +686,18 @@ function movePill(instant){
   if(instant){void p.offsetWidth;p.style.transition=''}
 }
 function updTabs(){
-  const t=$('#tb');if(!t)return;
+  const t=$('#tb');if(t){
   const first=!t.querySelector('button');
   if(first)t.innerHTML='<i class="pill"></i>'+TABS.map(x=>`<button onclick="setView('${x[0]}')" aria-label="${x[0]==='tx'?'Əməliyyatlar':x[1]}">${x[2]}<span>${x[1]}</span></button>`).join('');
   t.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',TABS[i][0]===view));
   movePill(first);
+  } else {window.trackerGlassNavigate?.()}
   const T={home:'Ana səhifə',tx:'Əməliyyatlar',stat:'Statistika',sal:'Maaş',more:'Daha çox'},pt=$('#ptitle'),g=$('#gear');
   if(pt)pt.innerHTML=view==='set'?'<button class="back" onclick="if(!doBack())setView(\'home\')">‹ Ayarlar</button>':(T[view]||'');
   if(g)g.hidden=view==='set';
 }
 addEventListener('resize',()=>movePill(true));
-function render(){renderMain();updTabs()}
+function render(){renderMain();updTabs();window.trackerGlassRefresh?.()}
 function renderMain(){
   if(view==='tx')return renderTx();
   if(view==='stat')return renderStat();
@@ -689,7 +759,7 @@ function dailyHtml(){
   return h+`</div>`;
 }
 
-function openS(h){$('#box').innerHTML=h;$('#sheet').hidden=false}
+function openS(h){$('#box').innerHTML=h;$('#sheet').hidden=false;window.trackerGlassRefresh?.()}
 function closeS(){$('#sheet').hidden=true}
 const kbUp=()=>{const v=window.visualViewport;return v?(window.innerHeight-v.height)>100:true};
 const typing=()=>{const a=document.activeElement;return !!(a&&!a.classList.contains('hs')&&$('#box').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&kbUp())};
@@ -738,7 +808,7 @@ function saveEdit(id){
   if(old!==d.name)S.tx.forEach(t=>{if(t.deltas&&id in t.deltas){if(t.note===undefined&&txKind(t)!=='move')t.note=noteOf(t);t.label=mkLabel(t)}});
   save();closeS();render();
 }
-function delAcc(id){
+async function delAcc(id){
   const a=A(id);if(!a)return;
   const nt=S.tx.filter(t=>t.deltas&&id in t.deltas).length,tp=S.tpls.filter(t=>t.acc===id).length,rl=S.rules.filter(r=>r.acc===id||r.to===id).length;
   const m=[`"${a.name}" hesabı silinsin?`];
@@ -746,7 +816,7 @@ function delAcc(id){
   if(nt)m.push(`• ${nt} əməliyyat tarixçədə qalacaq, amma artıq bu hesaba bağlı olmayacaq`);
   if(tp)m.push(`• ${tp} şablon silinəcək`);
   if(rl)m.push(`• ${rl} avtomatik əməliyyat silinəcək`);
-  if(!confirm(m.join('\n')))return;
+  if(!await askAction(m.join('\n'), 'Sil'))return;
   S.tpls=S.tpls.filter(t=>t.acc!==id);S.tpls.forEach(t=>{if(t.bud===id)t.bud=''});
   S.rules=S.rules.filter(r=>r.acc!==id&&r.to!==id);S.rules.forEach(r=>{if(r.bud===id)r.bud=''});
   ['from','to','bud'].forEach(k=>{if(S.last[k]===id)delete S.last[k]});
@@ -780,15 +850,15 @@ function saveTpl(id){
   if(id)Object.assign(S.tpls.find(x=>x.id===id),d);else S.tpls.push({id:uid(),...d});
   save();closeS();render();hap('ok');
 }
-function delTpl(id){
-  if(!confirm('Şablon silinsin? Əvvəlki əməliyyatlar qalır.'))return;
+async function delTpl(id){
+  if(!await askAction('Şablon silinsin? Əvvəlki əməliyyatlar qalır.', 'Sil'))return;
   S.tpls=S.tpls.filter(x=>x.id!==id);if(!S.tpls.length)tplEd=false;save();closeS();render();
 }
-function quickAdd(id){
+async function quickAdd(id){
   const t=S.tpls.find(x=>x.id===id),a=t&&A(t.acc);
   if(!a)return alert('Bu şablonun hesabı silinib. Şablonu dəyişib hesab seç.');
   const bb=t.bud?A(t.bud):null;
-  if(!confirm(`${t.name} · ${fmt(t.amt)}\n${a.name}${bb?' → '+bb.name:''} · ${t.cat}\n\nBu xərc bu gün üçün əlavə olunsun?`))return;
+  if(!await askAction(`${t.name} · ${fmt(t.amt)}\n${a.name}${bb?' → '+bb.name:''} · ${t.cat}\n\nBu xərc bu gün üçün əlavə olunsun?`, 'Əlavə et'))return;
   const b=t.bud?A(t.bud):null,d={[a.id]:-t.amt};if(b)d[b.id]=-t.amt;
   const x=post(`${t.name} · ${a.name}${b?' → '+b.name:''}`,'−',t.amt,d,{kind:'spend',cat:t.cat,note:t.name});
   toast(`${esc(t.name)} · ${fmt(t.amt)} əlavə olundu`,x.id);
@@ -957,8 +1027,9 @@ function saveTx(id){
   t.label=mkLabel(t);
   S.tx.sort((x,y)=>y.d-x.d);save();closeS();render();hap('ok');
 }
-function delTx(id){
-  if(!confirm('Əməliyyat silinsin və hesablar geri qaytarılsın?'))return;
+async function delTx(id){
+  const tx=S.tx.find(t=>t.id===id);if(!tx)return;
+  if(!await askAction(`${fmt(tx.amt)} · ${catOf(tx)||tx.label}\nBu əməliyyatın balanslara təsiri geri qaytarılacaq.`, 'Sil'))return;
   rmTx(id);hap('tick');
 }
 function rmTx(id){
@@ -1074,10 +1145,10 @@ function doSalAdd(){
   salToast('Hesaba əlavə olundu');
 }
 function salToast(m){const e=$('#toast');e.innerHTML=`<span>${m}</span>`;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.hidden=true},2500)}
-function saveSal(){
+async function saveSal(){
   const I=S.sal.inp,c=salCalc(I,S.sal.rules),y=+I.year,m=+I.month;
   const old=S.sal.hist.some(h=>h.y===y&&h.m===m);
-  if(old&&!confirm(`${MON[m]} ${y} artıq saxlanılıb. Üzərinə yazılsın?`))return;
+  if(old&&!await askAction(`${MON[m]} ${y} artıq saxlanılıb. Üzərinə yazılsın?`, 'Üzərinə yaz'))return;
   S.sal.hist=S.sal.hist.filter(h=>!(h.y===y&&h.m===m));
   S.sal.hist.push({id:uid(),y,m,inp:{...I},c});
   if(!save())return;hap('ok');render();salToast(`${MON[m]} ${y} saxlanıldı`);
@@ -1088,8 +1159,8 @@ function openSalRec(id){
   <button class="btn" onclick="loadSal('${id}')">Formaya yüklə</button><button class="btn alt" onclick="closeS();delSal('${id}')">Sil</button>`);
 }
 function loadSal(id){const x=S.sal.hist.find(h=>h.id===id);if(!x)return;S.sal.inp=Object.assign({},S.sal.inp,x.inp);save();closeS();render();scrollTo(0,0)}
-function delSal(id){
-  if(!confirm('Bu ay silinsin?'))return;
+async function delSal(id){
+  if(!await askAction('Bu ay silinsin?', 'Sil'))return;
   S.sal.hist=S.sal.hist.filter(h=>h.id!==id);save();render();
 }
 function openSalRules(){
@@ -1108,8 +1179,8 @@ function saveSalRules(){
   }
   S.sal.rules=n;S.sal.rulesAt=Date.now();save();closeS();render();salToast('Qaydalar yeniləndi');
 }
-function resetSalRules(){
-  if(!confirm('Bütün qaydalar standart dəyərlərə qayıtsın?'))return;
+async function resetSalRules(){
+  if(!await askAction('Bütün qaydalar standart dəyərlərə qayıtsın?', 'Sıfırla'))return;
   S.sal.rules=Object.assign({},SAL_DEF);S.sal.rulesAt=Date.now();save();closeS();render();
 }
 
@@ -1149,15 +1220,15 @@ function copyPlan(){
   const c={id:uid(),name:P.name+' (kopya)',rows:P.rows.map(r=>({...r,id:uid()})),lines:P.lines.map(l=>({...l,id:uid()}))};
   S.plans.push(c);S.planCur=c.id;save();closeS();render();
 }
-function delPlan(){
-  const P=PL();if(!P||!confirm(`"${P.name}" silinsin?`))return;
+async function delPlan(){
+  const P=PL();if(!P||!await askAction(`"${P.name}" silinsin?`, 'Sil'))return;
   S.plans=S.plans.filter(p=>p.id!==P.id);S.planCur=S.plans.length?S.plans[0].id:null;save();closeS();render();
 }
 let planAccOpen=false;
 function togPlanAcc(){planAccOpen=!planAccOpen;render()}
-function planReset(){
+async function planReset(){
   const P=PL();if(!P)return;
-  if(!confirm('Qaralama real hesabların indiki vəziyyətinə qayıtsın? Bütün dəyişikliklər və gəlir/xərc sətirləri silinəcək.'))return;
+  if(!await askAction('Qaralama real hesabların indiki vəziyyətinə qayıtsın? Bütün dəyişikliklər və gəlir/xərc sətirləri silinəcək.', 'Sıfırla'))return;
   P.rows=realRows();P.lines=[];save();render();
 }
 function openPlanAcc(id){
@@ -1172,7 +1243,7 @@ function savePlanAcc(id){
   if(r){r.n=n;r.v=v;r.k=k}else P.rows.push({id:uid(),n,v,k});
   save();closeS();render();
 }
-function delPlanAcc(id){const P=PL();if(!P||!confirm('Bu hesab qaralamadan silinsin?'))return;P.rows=P.rows.filter(r=>r.id!==id);save();render()}
+async function delPlanAcc(id){const P=PL();if(!P||!await askAction('Bu hesab qaralamadan silinsin?', 'Sil'))return;P.rows=P.rows.filter(r=>r.id!==id);save();render()}
 function openPlanLine(sg,id){
   const P=PL(),l=id?P.lines.find(x=>x.id===id):null,s=l?(l.v<0?-1:1):sg;
   openS(`<h3>${s>0?'Gəlir':'Xərc'}</h3><label>Ad</label><input id="p-n" value="${l?esc(l.n):''}" placeholder="${s>0?'Maaş, bonus':'Kirayə, kredit ödənişi'}"><label>Məbləğ</label>${amtF('p-v',l?String(Math.abs(l.v)):'')}<button class="btn" onclick="savePlanLine(${s},'${id||''}')">Yadda saxla</button>`);
@@ -1212,10 +1283,10 @@ function importF(){
   i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;f.text().then(applyImport).catch(()=>alert('Fayl oxunmadı.'))};
   i.click();
 }
-function applyImport(j){
+async function applyImport(j){
   try{
     const d=JSON.parse(j);if(!Array.isArray(d.acc)||!Array.isArray(d.tx))throw 0;
-    if(!confirm('Cari data bu nüsxə ilə əvəz olunsun?\n('+d.acc.length+' hesab, '+d.tx.length+' əməliyyat)'))return;
+    if(!await askAction('Cari data bu nüsxə ilə əvəz olunsun?\n('+d.acc.length+' hesab, '+d.tx.length+' əməliyyat)', 'Bərpa et'))return;
     try{localStorage.setItem('xerc-prev',JSON.stringify(S))}catch(e){}
     S=norm(d);save();NAV.length=0;view='home';render();alert('Nüsxə bərpa olundu.');
   }catch(e){alert('Nüsxə oxunmadı.')}
@@ -1290,9 +1361,7 @@ function swTap(id){
   openTxEdit(id);
 }
 function swDel(id){
-  const r=document.querySelector('.sw .swc[data-id="'+id+'"]'),w=r&&r.parentNode;
-  hap('tick');
-  if(w){w.style.maxHeight=w.offsetHeight+'px';void w.offsetWidth;w.classList.add('gone');setTimeout(()=>rmTx(id),230)}else rmTx(id);
+  swClose();delTx(id);
 }
 (function(){
   let W=84;let row=null,x0=0,y0=0,base=0,dx=0,drag=false,dec=false;
