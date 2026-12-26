@@ -1,4 +1,4 @@
-const C='xerc-v14',F=['./','./index.html','./glass-assets/tracker.css?v=14','./glass-assets/tracker.js?v=14','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const C='xerc-v15',F=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(C).then(cache => cache.addAll(F)).then(() => self.skipWaiting()));
 });
